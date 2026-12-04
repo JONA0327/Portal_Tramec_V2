@@ -17,6 +17,11 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
+// Direcciones del portal anterior (v1): quien las tiene en favoritos llega a la pantalla equivalente.
+Route::redirect('/admin', '/dashboard');
+Route::redirect('/admin/stocks', '/existencias');
+Route::redirect('/admin/products', '/productos');
+
 Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');

@@ -5,7 +5,9 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
@@ -28,6 +30,26 @@ class User extends Authenticatable
         'level',
     ];
 
+    /** Sin conexión desde hace más de $dias días (o, si nunca se registró una, sin haberse creado en ese lapso). */
+    public function scopeSinConexion(Builder $q, int $dias): Builder
+    {
+        return $q->whereRaw('COALESCE(ultima_conexion, created_at) < ?', [now()->subDays($dias)]);
+    }
+
+    /** Cuentas activas que la revisión automática desactiva: los administradores nunca (para no quedarse sin acceso). */
+    public function scopeParaDesactivar(Builder $q, int $dias): Builder
+    {
+        return $q->sinConexion($dias)->where('active_flag', 1)->where(fn ($q) => $q->whereNull('level')->orWhere('level', '!=', 0));
+    }
+
+    /** Anota que el usuario está usando el portal (como mucho una vez cada 10 minutos, para no escribir en cada clic). */
+    public function registrarConexion(): void
+    {
+        if ($this->ultima_conexion === null || $this->ultima_conexion->lt(now()->subMinutes(10))) {
+            DB::table('users')->where('id', $this->id)->update(['ultima_conexion' => now()]);
+            $this->ultima_conexion = now();
+        }
+    }
     /**
      * Qué secciones ve cada nivel (menú de v1): Inicio todos menos 10; Productos 0-9;
      * Almacenes 0, 1, 7; Existencias 0-9; Manuales 0-9. Sin nivel asignado no ve ninguna.
@@ -123,6 +145,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'ultima_conexion' => 'datetime',
             'password' => 'hashed',
         ];
     }

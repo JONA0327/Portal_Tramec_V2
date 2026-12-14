@@ -75,6 +75,8 @@ Route::middleware(['auth', 'verified', 'can:admin'])->prefix('usuarios')->name('
     Route::get('/', [UsersController::class, 'index'])->name('index');
     Route::get('/nuevo', [UsersController::class, 'create'])->name('create');
     Route::post('/', [UsersController::class, 'store'])->name('store');
+    Route::post('/ajustes', [UsersController::class, 'ajustes'])->name('ajustes');
+    Route::post('/eliminar-masivo', [UsersController::class, 'destroyMany'])->name('destroy-many');
     Route::get('/{user}/editar', [UsersController::class, 'edit'])->name('edit');
     Route::put('/{user}', [UsersController::class, 'update'])->name('update');
     Route::patch('/{user}', [UsersController::class, 'quick'])->name('quick');

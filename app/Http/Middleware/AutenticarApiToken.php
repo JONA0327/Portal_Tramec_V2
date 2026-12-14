@@ -23,6 +23,7 @@ class AutenticarApiToken
         }
 
         Auth::setUser($user);
+        $user->registrarConexion();
         DB::table('api_tokens')->where('id', $fila->id)->update(['last_used_at' => now()]);
 
         return $next($request);

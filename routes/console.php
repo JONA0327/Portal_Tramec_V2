@@ -21,3 +21,6 @@ Schedule::command('products:match-erp')->everyTwoMinutes()->withoutOverlapping()
 // si el webhook falla (tunnel caído, portal reiniciado, etc.) esto igual refresca
 // la caché completa cada 2 min, así ningún cambio se pierde por mucho tiempo.
 Schedule::command('stock-levels:sync')->everyTwoMinutes()->withoutOverlapping();
+
+// Desactiva las cuentas que llevan N días sin conectarse (N se fija en Usuarios; apagado por defecto).
+Schedule::command('usuarios:desactivar-inactivos')->dailyAt('03:00');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ajuste;
 use App\Models\Cotizacion;
 use App\Models\PriceRule;
 use App\Models\User;
@@ -31,6 +32,8 @@ class UsersController extends Controller
         $buscar = trim((string) $request->query('buscar', ''));
         $estado = (string) $request->query('estado', '');
         $nivel = (string) $request->query('nivel', '');
+        $inactividad = (int) $request->query('inactividad', 0); // solo con más de N días sin conexión
+        $dias = Ajuste::diasInactividad();
 
         $users = User::query()
             ->when($buscar !== '', fn ($q) => $q->where(fn ($q) => $q
@@ -41,6 +44,7 @@ class UsersController extends Controller
             ->when($estado === 'inactivos', fn ($q) => $q->where(fn ($q) => $q->where('active_flag', '!=', 1)->orWhereNull('active_flag')))
             ->when($nivel === 'sin', fn ($q) => $q->whereNull('level'))
             ->when(ctype_digit($nivel), fn ($q) => $q->where('level', (int) $nivel))
+            ->when($inactividad > 0, fn ($q) => $q->sinConexion($inactividad))
             // Los pendientes de aprobación primero, luego por nombre.
             ->orderByRaw('COALESCE(active_flag, 0) asc')
             ->orderBy('first_name')
@@ -53,6 +57,9 @@ class UsersController extends Controller
             'buscar' => $buscar,
             'estado' => $estado,
             'nivel' => $nivel,
+            'inactividad' => $inactividad,
+            'diasInactividad' => $dias,
+            'seDesactivarian' => $dias > 0 ? User::paraDesactivar($dias)->count() : 0,
             'pendientes' => User::where(fn ($q) => $q->where('active_flag', '!=', 1)->orWhereNull('active_flag'))->count(),
         ]);
     }
@@ -113,7 +120,9 @@ class UsersController extends Controller
             return back()->withInput()->withErrors(['level' => 'No podés quitarte tu propio acceso de administrador ni desactivarte.']);
         }
 
+        $reactiva = $activo && (int) $user->active_flag !== 1;
         $user->update($data + ['active_flag' => $activo ? 1 : 0]);
+        $reactiva && $user->forceFill(['ultima_conexion' => now()])->save();
 
         return redirect()->route('users.index')->with('status', 'Usuario actualizado.');
     }
@@ -132,7 +141,9 @@ class UsersController extends Controller
             return back()->with('error', 'No podés desactivarte ni quitarte el nivel de administrador a vos mismo.');
         }
 
+        $reactiva = ! empty($data['active_flag']) && (int) $user->active_flag !== 1;
         $user->update($data);
+        $reactiva && $user->forceFill(['ultima_conexion' => now()])->save();
 
         return back()->with('status', "{$user->first_name} {$user->last_name}: actualizado.");
     }
@@ -148,13 +159,41 @@ class UsersController extends Controller
             return back()->with('error', 'No podés eliminarte a vos mismo.');
         }
 
-        DB::table('api_tokens')->where('user_id', $user->id)->delete();
-        Cotizacion::where('user_id', $user->id)->delete();
-
         $nombre = trim("{$user->first_name} {$user->last_name}");
-        $user->delete();
+        $this->borrar($user);
 
         return redirect()->route('users.index')->with('status', "{$nombre}: usuario eliminado.");
+    }
+
+    /** Eliminar varios a la vez (casillas del listado). Uno mismo nunca se borra. */
+    public function destroyMany(Request $request): RedirectResponse
+    {
+        $ids = $request->validate(['ids' => ['required', 'array', 'max:500'], 'ids.*' => ['integer']])['ids'];
+
+        $usuarios = User::whereIn('id', $ids)->where('id', '!=', $request->user()->id)->get();
+        DB::transaction(fn () => $usuarios->each(fn (User $u) => $this->borrar($u)));
+
+        $omitido = count($ids) > $usuarios->count() && in_array($request->user()->id, array_map('intval', $ids), true) ? ' (tu propia cuenta no se elimina)' : '';
+
+        return redirect()->route('users.index')->with('status', $usuarios->count().' usuario(s) eliminado(s)'.$omitido.'.');
+    }
+
+    /** Días sin conexión tras los cuales se desactiva la cuenta (0 = apagado); lo aplica `usuarios:desactivar-inactivos` cada noche. */
+    public function ajustes(Request $request): RedirectResponse
+    {
+        $dias = (int) $request->validate(['dias' => ['nullable', 'integer', 'min:0', 'max:3650']])['dias'];
+        Ajuste::poner('desactivar_inactivos_dias', (string) $dias);
+
+        return redirect()->route('users.index')->with('status', $dias > 0
+            ? "Las cuentas con más de {$dias} días sin conectarse se desactivan solas (revisión diaria a las 3:00; los administradores no)."
+            : 'Desactivación automática por inactividad apagada.');
+    }
+
+    private function borrar(User $user): void
+    {
+        DB::table('api_tokens')->where('user_id', $user->id)->delete();
+        Cotizacion::where('user_id', $user->id)->delete();
+        $user->delete();
     }
 
     private function rules(?User $user = null): array

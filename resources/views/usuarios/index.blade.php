@@ -92,8 +92,11 @@
                                             @php
                                                 $activo = (int) $u->active_flag === 1;
                                                 $nombre = trim($u->first_name.' '.$u->last_name);
-                                                $conexion = $u->ultima_conexion ? \App\Support\SyncLog::mx($u->ultima_conexion->toDateTimeString()) : null;
-                                                $vencida = $diasInactividad > 0 && ($u->ultima_conexion ?? $u->created_at)?->lt(now()->subDays($diasInactividad));
+                                                $api = $usoApi[$u->id] ?? null; // último uso de la API con su token
+                                                $ultima = collect([$u->ultima_conexion, $api ? \Illuminate\Support\Carbon::parse($api) : null])->filter()->max();
+                                                $porApi = $ultima && $api && ! $u->ultima_conexion?->gte($ultima);
+                                                $conexion = $ultima ? \App\Support\SyncLog::mx($ultima->toDateTimeString()) : null;
+                                                $vencida = $diasInactividad > 0 && ($ultima ?? $u->created_at)?->lt(now()->subDays($diasInactividad));
                                             @endphp
                                             <tr class="{{ $activo ? '' : 'table-warning' }}">
                                                 <td>
@@ -119,7 +122,7 @@
                                                 <td class="text-nowrap {{ $vencida ? 'text-danger' : '' }}">
                                                     @if($conexion)
                                                         {{ $conexion->format('d/m/Y H:i') }}
-                                                        <br><small class="{{ $vencida ? '' : 'text-muted' }}">{{ $conexion->locale('es')->diffForHumans() }}</small>
+                                                        <br><small class="{{ $vencida ? '' : 'text-muted' }}">{{ $conexion->locale('es')->diffForHumans() }}@if($porApi) · por API @endif</small>
                                                     @else
                                                         <span class="text-muted">Sin registro</span>
                                                     @endif

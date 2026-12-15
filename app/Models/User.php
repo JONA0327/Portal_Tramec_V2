@@ -30,10 +30,15 @@ class User extends Authenticatable
         'level',
     ];
 
-    /** Sin conexión desde hace más de $dias días (o, si nunca se registró una, sin haberse creado en ese lapso). */
+    /**
+     * Sin conexión desde hace más de $dias días. Cuenta lo más reciente entre entrar al portal, usar la API con su token y el alta
+     * de la cuenta (antes de existir no pudo conectarse), así que quien solo usa la API no se considera inactivo.
+     */
     public function scopeSinConexion(Builder $q, int $dias): Builder
     {
-        return $q->whereRaw('COALESCE(ultima_conexion, created_at) < ?', [now()->subDays($dias)]);
+        $sin = "'1970-01-01'";
+
+        return $q->whereRaw("GREATEST(COALESCE(created_at, {$sin}), COALESCE(ultima_conexion, {$sin}), COALESCE((SELECT MAX(last_used_at) FROM api_tokens WHERE api_tokens.user_id = users.id), {$sin})) < ?", [now()->subDays($dias)]);
     }
 
     /** Cuentas activas que la revisión automática desactiva: los administradores nunca (para no quedarse sin acceso). */

@@ -58,6 +58,7 @@ class UsersController extends Controller
             'estado' => $estado,
             'nivel' => $nivel,
             'inactividad' => $inactividad,
+            'usoApi' => DB::table('api_tokens')->whereIn('user_id', $users->pluck('id'))->groupBy('user_id')->pluck(DB::raw('MAX(last_used_at)'), 'user_id'),
             'diasInactividad' => $dias,
             'seDesactivarian' => $dias > 0 ? User::paraDesactivar($dias)->count() : 0,
             'pendientes' => User::where(fn ($q) => $q->where('active_flag', '!=', 1)->orWhereNull('active_flag'))->count(),

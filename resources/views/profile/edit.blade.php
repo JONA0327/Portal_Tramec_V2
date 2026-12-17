@@ -42,10 +42,6 @@
                                     <div class="form-text">El correo está bloqueado. Si necesitas cambiarlo, pídeselo a un administrador.</div>
                                 @endif
                             </div>
-                            <div class="mb-4">
-                                <span class="form-label d-block">Nivel</span>
-                                {{ \App\Models\PriceRule::NIVELES[(int) $user->level] ?? 'Sin nivel asignado' }}
-                            </div>
 
                             <button type="submit" class="btn btn-primary">Guardar</button>
                         </form>

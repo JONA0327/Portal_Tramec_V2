@@ -15,9 +15,22 @@
 
                         <form method="GET" action="{{ route('cotizador.historial') }}" class="filtros-barra">
                             <input type="hidden" name="por_pagina" value="{{ $porPagina }}">
+                            <input type="hidden" name="filtros" value="1">
                             <input type="text" name="folio" value="{{ $filtros['folio'] }}" class="form-control" placeholder="Folio" aria-label="Folio" autocomplete="off">
                             <input type="text" name="cliente" value="{{ $filtros['cliente'] }}" class="form-control" placeholder="Cliente" aria-label="Cliente" autocomplete="off">
                             <input type="date" name="fecha" value="{{ $filtros['fecha'] }}" class="form-control" aria-label="Fecha">
+                            @if($verUsuario)
+                                <select name="usuario" class="form-control" aria-label="Guardado por" @disabled($soloMias)>
+                                    <option value="">Guardado por: todos</option>
+                                    @foreach($guardadores as $g)
+                                        <option value="{{ $g->id }}" @selected($usuario === $g->id)>{{ trim($g->first_name.' '.$g->last_name) }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="mb-0 d-flex align-items-center" style="gap: 6px; cursor: pointer; user-select: none;">
+                                    <input type="checkbox" name="solo_mias" value="1" @checked($soloMias) onchange="this.form.submit()" style="flex: none; width: 16px; height: 16px; min-width: 16px; padding: 0; margin: 0;">
+                                    <span>Ver solo mis cotizaciones</span>
+                                </label>
+                            @endif
                             <div class="grupo-busqueda" style="flex: 0 1 auto;">
                                 <button type="submit" class="btn btn-primary">Buscar</button>
                                 <a href="{{ route('cotizador.historial') }}" class="btn btn-limpiar">Limpiar</a>
@@ -25,7 +38,7 @@
                         </form>
 
                         @if($registros->isEmpty())
-                            <p class="mb-0 text-muted">{{ array_filter($filtros) ? 'No se encontraron cotizaciones con esos filtros.' : 'Todavía no hay cotizaciones guardadas. Al descargar un PDF en el carrito, marca "Guardar esta cotización en el historial".' }}</p>
+                            <p class="mb-0 text-muted">{{ array_filter($filtros) || $soloMias || $usuario ? 'No se encontraron cotizaciones con esos filtros.' : 'Todavía no hay cotizaciones guardadas. Al descargar un PDF en el carrito, marca "Guardar esta cotización en el historial".' }}</p>
                         @else
                             <x-por-pagina :actual="$porPagina" />
                             <div class="table-responsive">
@@ -53,7 +66,7 @@
                                                 @if($verUsuario)<td>{{ $r->user ? trim($r->user->first_name.' '.$r->user->last_name) : '—' }}</td>@endif
                                                 <td class="text-nowrap">{{ $r->created_at?->format('d/m/Y H:i') }}</td>
                                                 <td class="text-nowrap">
-                                                    <a href="{{ route('cotizador.historial.pdf', $r) }}" class="btn btn-sm btn-primary">Descargar PDF</a>
+                                                    <a href="{{ route('cotizador.historial.pdf', $r) }}" class="btn btn-sm btn-primary" data-descarga-pdf>Descargar PDF</a>
                                                     @if($r->moneda === 'USD')
                                                         <form method="POST" action="{{ route('cotizador.historial.mxn', $r) }}" class="d-inline" data-mxn-historial data-folio="{{ $r->folio }}" data-total="{{ $r->total }}">
                                                             @csrf
@@ -88,6 +101,7 @@
     </div>
 
     @include('partials.modal-mxn')
+    <script src="{{ asset('dash-assets/js/carpeta-descargas.js').'?v='.filemtime(public_path('dash-assets/js/carpeta-descargas.js')) }}" defer></script>
     <script src="{{ asset('dash-assets/js/convertir-mxn.js').'?v='.filemtime(public_path('dash-assets/js/convertir-mxn.js')) }}" defer></script>
     @if(session('descargar'))
         {{-- Descarga la copia en MXN recién creada. Se hace al terminar de cargar y sin navegar: si se cambia la dirección

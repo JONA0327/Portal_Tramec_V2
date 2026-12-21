@@ -10,6 +10,8 @@
             color: #2196f3; font-size: 12px; cursor: pointer;
         }
         .precio-ajustado { box-shadow: inset 3px 0 0 #0dcaf0; }
+        .copy-code-btn { margin-left: 4px; padding: 0; width: 20px; height: 20px; line-height: 20px; border: none; border-radius: 4px; background: transparent; color: #2196f3; font-size: 12px; cursor: pointer; }
+        .copy-code-btn:hover { background-color: #d6ebff; color: #0d6efd; }
         .copy-price-cell:hover .copy-price-btn { background-color: #d6ebff; }
         .copy-price-btn:hover { color: #0d6efd; }
         .copy-price-toast {
@@ -25,6 +27,23 @@
         {{-- jQuery se carga más abajo en el layout (después de $slot), por eso se
              espera a DOMContentLoaded en vez de llamar $(...) directo acá arriba. --}}
         document.addEventListener('DOMContentLoaded', function () {
+        // Copiar solo el código (modelo) de la fila, sin descripción ni precio.
+        $(document).on('click', '.copy-code-btn', function (e) {
+            e.stopPropagation();
+            var boton = this, texto = boton.getAttribute('data-copiar') || '';
+            function listo() {
+                var $b = $(boton), o = $b.offset(), $t = $('<div class="copy-price-toast">¡Código copiado!</div>').appendTo('body');
+                $t.css({ top: o.top - $t.outerHeight() - 6, left: o.left + ($b.outerWidth() / 2) - ($t.outerWidth() / 2) });
+                setTimeout(function () { $t.addClass('show'); }, 10);
+                setTimeout(function () { $t.removeClass('show'); setTimeout(function () { $t.remove(); }, 200); }, 1200);
+            }
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(texto).then(listo);
+            } else {
+                var $tmp = $('<textarea>').val(texto).css({ position: 'fixed', opacity: 0 }).appendTo('body');
+                $tmp.select(); document.execCommand('copy'); $tmp.remove(); listo();
+            }
+        });
         $(document).on('click', '.copy-price-cell', function () {
             var $cell = $(this);
             // Con precio temporal (en verde) se copia ese precio; si no, el que se ve en la celda.

@@ -175,9 +175,20 @@ class CotizadorController extends Controller
     public function historial(Request $request): View
     {
         $q = CotizacionHistorial::with('user')->latest('id');
+        $admin = $request->user()->isAdmin();
+        $soloMias = false;
+        $usuario = (int) $request->query('usuario', 0); // "Guardado por" (solo administrador)
 
-        if (! $request->user()->isAdmin()) {
+        if (! $admin) {
             $q->where('user_id', $request->user()->id); // cada quien ve las suyas; el administrador, todas
+        } else {
+            // "Ver solo mis cotizaciones" se guarda en el usuario: al enviar el formulario manda lo marcado; sin formulario vale lo guardado.
+            $yo = $request->user();
+            $soloMias = $request->has('filtros') ? $request->boolean('solo_mias') : (bool) $yo->historial_solo_mias;
+            if ($request->has('filtros') && $soloMias !== (bool) $yo->historial_solo_mias) {
+                \Illuminate\Support\Facades\DB::table('users')->where('id', $yo->id)->update(['historial_solo_mias' => $soloMias]);
+            }
+            $soloMias ? $q->where('user_id', $yo->id) : ($usuario > 0 && $q->where('user_id', $usuario));
         }
 
         // Filtros: folio, cliente y fecha (nada más).
@@ -197,6 +208,9 @@ class CotizadorController extends Controller
             'porPagina' => $porPagina,
             'verUsuario' => $request->user()->isAdmin(),
             'filtros' => ['folio' => $folio, 'cliente' => $cliente, 'fecha' => $fecha],
+            'soloMias' => $soloMias,
+            'usuario' => $usuario,
+            'guardadores' => $admin ? \App\Models\User::whereIn('id', CotizacionHistorial::query()->whereNotNull('user_id')->distinct()->pluck('user_id'))->orderBy('first_name')->get() : collect(),
             'carritoItems' => Cotizacion::where('user_id', $request->user()->id)->withCount('items')->first()?->items_count ?? 0,
         ]);
     }

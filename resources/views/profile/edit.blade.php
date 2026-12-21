@@ -85,7 +85,62 @@
                     </div>
                 </div>
             </div>
+
+            @if($user->puedeCotizar())
+            <div class="col-12 col-xl-6 mt-4">
+                <div class="card">
+                    <div class="card-header">Carpeta de descarga de cotizaciones</div>
+                    <div class="card-body">
+                        <p id="carpeta-sin-soporte" class="text-muted" hidden>
+                            Este navegador o dispositivo no permite elegir una carpeta (teléfonos, Firefox y Safari). Las cotizaciones se descargan en la carpeta
+                            de descargas del navegador; ahí mismo se cambia en los ajustes del navegador. Para elegir una carpeta usa Chrome o Edge en una computadora.
+                        </p>
+                        <div id="carpeta-control" hidden>
+                            <p class="mb-3">Carpeta actual: <strong id="carpeta-nombre">ninguna (descarga normal del navegador)</strong></p>
+                            <div class="d-flex flex-wrap mb-2" style="gap: 8px;">
+                                <button type="button" class="btn btn-primary" id="carpeta-elegir">Elegir carpeta</button>
+                                <button type="button" class="btn btn-limpiar" id="carpeta-quitar" hidden>Quitar</button>
+                            </div>
+                            <div id="carpeta-mensaje" class="small" role="status"></div>
+                            <p class="form-text mb-0">
+                                Se guarda solo en este equipo y navegador (cada computadora tiene la suya). Al descargar por primera vez en cada sesión,
+                                el navegador pide permiso para escribir en esa carpeta; si no lo das, el PDF se descarga normal.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
         </div>
     </div>
+
+    @if($user->puedeCotizar())
+    <script src="{{ asset('dash-assets/js/carpeta-descargas.js').'?v='.filemtime(public_path('dash-assets/js/carpeta-descargas.js')) }}" defer></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            var C = window.CarpetaDescargas;
+            if (!C || !C.soportado) { document.getElementById('carpeta-sin-soporte').hidden = false; return; }
+            document.getElementById('carpeta-control').hidden = false;
+            var nombre = document.getElementById('carpeta-nombre'), quitar = document.getElementById('carpeta-quitar'), msg = document.getElementById('carpeta-mensaje');
+
+            function mostrar(c) {
+                nombre.textContent = c ? c.name : 'ninguna (descarga normal del navegador)';
+                quitar.hidden = !c;
+            }
+            C.leer().then(mostrar).catch(function () { mostrar(null); });
+
+            document.getElementById('carpeta-elegir').addEventListener('click', function () {
+                window.showDirectoryPicker({ id: 'cotizaciones-tramec', mode: 'readwrite', startIn: 'documents' }).then(function (c) {
+                    return C.guardar(c).then(function () { mostrar(c); msg.className = 'small text-success'; msg.textContent = 'Listo: las cotizaciones se guardarán en «' + c.name + '».'; });
+                }).catch(function (e) {
+                    if (e && e.name !== 'AbortError') { msg.className = 'small text-danger'; msg.textContent = 'No se pudo usar esa carpeta (el navegador no permite carpetas del sistema como Documentos o Descargas completas). Elige o crea una subcarpeta.'; }
+                });
+            });
+            quitar.addEventListener('click', function () {
+                C.quitar().then(function () { mostrar(null); msg.className = 'small text-muted'; msg.textContent = 'Listo: se vuelve a la descarga normal del navegador.'; });
+            });
+        });
+    </script>
+    @endif
 
 </x-layouts.dashboard>

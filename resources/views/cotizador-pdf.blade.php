@@ -42,7 +42,7 @@
                     <td class="ar" style="text-align: center; vertical-align: top; padding-top: 4px;">
                         <div class="b" style="color: #7f7f7f; font-size: 14.5px; line-height: 1.3;">TRANSMISION MECANICA Y CONTROL</div>
                         <div style="margin-top: 5px; font-size: 9.8px; color: {{ $azul }};">QUERETARO | GUADALAJARA | SAN LUIS POTOSI</div>
-                        <div style="margin-top: 9px; font-size: 9.8px; color: #7f7f7f;">TEL: (442) 294 8232</div>
+                        <div style="margin-top: 8px; font-size: 8.4px; line-height: 1.4; color: #7f7f7f;">RFC: TMC170306794 | ACCESO 3 No. 42 BODEGA 9, ZONA INDUSTRIAL BENITO JUAREZ QUERÉTARO, QRO, MÉXICO C.P. 76120, RÉGIMEN GENERAL DE LEY PERSONAS MORALES</div>
                     </td>
                 </tr>
             </table>

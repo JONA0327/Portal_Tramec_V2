@@ -53,7 +53,7 @@ class ProductsController extends Controller
         ];
     }
 
-    public function index(Request $request, StockService $stock, PriceAdjuster $adjuster): View
+    public function index(Request $request, StockService $stock, PriceAdjuster $adjuster, \App\Services\StockLevelService $stockLevels): View
     {
         $buscar = trim((string) $request->query('buscar', ''));
         $marca = trim((string) $request->query('marca', ''));
@@ -76,8 +76,9 @@ class ProductsController extends Controller
             ->keyBy(fn (Product $p) => "{$p->idERP_empresa}:{$p->idERP}");
 
         $nivel = $request->user()->level !== null ? (int) $request->user()->level : null;
+        $existencias = \App\Support\CantidadesPorProducto::mapa($stockLevels); // existencia sumada de todos los almacenes
 
-        $rows = $catalog->map(function (array $item) use ($localByKey, $adjuster, $nivel) {
+        $rows = $catalog->map(function (array $item) use ($localByKey, $adjuster, $nivel, $existencias) {
             $empresaCodigo = $item['empresa_codigo'] ?? 'TRAMEC';
             $local = $localByKey->get("{$empresaCodigo}:{$item['id']}");
             [$precios, $originales, $temporales] = $adjuster->adjustAll($this->preciosDe($local, $nivel), $item['codigo'] ?? '-', $local?->description_short ?: ($item['nombre'] ?? '-'), $local);
@@ -85,6 +86,7 @@ class ProductsController extends Controller
             return [
                 'erp_id' => $item['id'] ?? null,
                 'erp_empresa' => $empresaCodigo,
+                'existencia' => $existencias["{$empresaCodigo}:{$item['id']}"] ?? ['total' => 0, 'almacenes' => []],
                 'codigo' => $item['codigo'] ?? '-',
                 'nombre' => $item['nombre'] ?? '-',
                 'descripcion' => $local?->description_short ?: ($item['nombre'] ?? '-'),
@@ -112,6 +114,7 @@ class ProductsController extends Controller
                 return [
                 'erp_id' => null,
                 'erp_empresa' => null,
+                'existencia' => null, // sin emparejar con el ERP no hay de dónde saber la existencia
                 'codigo' => $p->name,
                 'nombre' => $p->name2,
                 'descripcion' => $p->description_short ?: $p->name2,

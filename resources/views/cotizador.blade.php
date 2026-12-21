@@ -226,6 +226,7 @@
                                         <button type="submit" formaction="{{ route('cotizador.pdf', $moneda) }}" class="btn btn-primary">Guardar y descargar PDF ({{ $moneda }})</button>
                                     @endforeach
                                 </div>
+                                <div class="form-text mb-3" id="carpeta-aviso" hidden></div>
                             </div>
 
                             @if($c->items->isNotEmpty())
@@ -272,6 +273,7 @@
 
     @include('partials.modal-mxn')
     <script src="{{ asset('dash-assets/js/convertir-mxn.js').'?v='.filemtime(public_path('dash-assets/js/convertir-mxn.js')) }}" defer></script>
+    <script src="{{ asset('dash-assets/js/carpeta-descargas.js').'?v='.filemtime(public_path('dash-assets/js/carpeta-descargas.js')) }}" defer></script>
     <script src="{{ asset('dash-assets/js/cotizador.js').'?v='.filemtime(public_path('dash-assets/js/cotizador.js')) }}" defer></script>
 
 </x-layouts.dashboard>

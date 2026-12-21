@@ -191,7 +191,7 @@
                                                     @php $alm0 = collect($row['almacenes'])->firstWhere(fn ($x) => $x['cantidad'] > 0) ?? $row['almacenes'][0]; @endphp
                                                     <td><input type="checkbox" class="sel-item" form="form-masivo" name="items[]" value="ex:{{ $row['empresa'] }}:{{ $alm0['id_producto'] }}:{{ $alm0['id_almacen'] }}" aria-label="Seleccionar {{ $row['codigo'] }}"></td>
                                                 @endif
-                                                <td class="col-codigo">{{ $row['codigo'] }}</td>
+                                                <td class="col-codigo"><span class="codigo-texto">{{ $row['codigo'] }}</span> <button type="button" class="copy-code-btn" data-copiar="{{ $row['codigo'] }}" title="Copiar solo el código" aria-label="Copiar el código {{ $row['codigo'] }}"><i class="fas fa-copy" aria-hidden="true"></i></button></td>
                                                 <td class="col-nombre">{{ $row['descripcion'] }}</td>
                                                 <td>
                                                     @foreach($row['almacenes'] as $alm)
@@ -252,7 +252,7 @@
                                                 @if($puedeCotizar)
                                                     <td><input type="checkbox" class="sel-item" form="form-masivo" name="items[]" value="ex:{{ $row['empresa'] }}:{{ $row['id_producto'] }}:{{ $row['id_almacen'] }}" aria-label="Seleccionar {{ $row['codigo'] }} en {{ $row['almacen'] }}"></td>
                                                 @endif
-                                                <td class="col-codigo">{{ $row['codigo'] }}</td>
+                                                <td class="col-codigo"><span class="codigo-texto">{{ $row['codigo'] }}</span> <button type="button" class="copy-code-btn" data-copiar="{{ $row['codigo'] }}" title="Copiar solo el código" aria-label="Copiar el código {{ $row['codigo'] }}"><i class="fas fa-copy" aria-hidden="true"></i></button></td>
                                                 <td class="col-nombre">{{ $row['descripcion'] }}</td>
                                                 <td class="col-almacen">{{ $row['almacen'] }}</td>
                                                 <td class="col-cantidad">

@@ -122,6 +122,7 @@
                                             @if($verId)<th>ID</th>@endif
                                             <th>Código</th>
                                             <th>Descripción</th>
+                                            <th>Cantidad total</th>
                                             @foreach($columnasPrecio as $label)
                                                 <th>{{ $label }}</th>
                                             @endforeach
@@ -152,8 +153,18 @@
                                                     {{ $row['erp_id'] ?? '-' }}
                                                 </td>
                                                 @endif
-                                                <td class="col-codigo">{{ $row['codigo'] }}</td>
+                                                <td class="col-codigo"><span class="codigo-texto">{{ $row['codigo'] }}</span> <button type="button" class="copy-code-btn" data-copiar="{{ $row['codigo'] }}" title="Copiar solo el código" aria-label="Copiar el código {{ $row['codigo'] }}"><i class="fas fa-copy" aria-hidden="true"></i></button></td>
                                                 <td class="col-nombre">{{ $row['descripcion'] }}</td>
+                                                <td class="col-cantidad text-nowrap">
+                                                    @if(! $row['existencia'])
+                                                        -
+                                                    @elseif($row['existencia']['total'] > 0)
+                                                        {{-- Con existencia: enlace que abre la ventana con lo que hay en cada almacén. --}}
+                                                        <a href="#" class="cantidad-total" data-modelo="{{ $row['codigo'] }}" data-almacenes="{{ json_encode($row['existencia']['almacenes']) }}" title="Ver la cantidad en cada almacén">{{ rtrim(rtrim(number_format($row['existencia']['total'], 2, '.', ','), '0'), '.') }}</a>
+                                                    @else
+                                                        0
+                                                    @endif
+                                                </td>
                                                 @foreach($columnasPrecio as $key => $label)
                                                     <td class="text-nowrap {{ $row['precios'][$key] !== null && $puedeCopiar ? 'copy-price-cell' : '' }} {{ isset($row['originales'][$key]) ? 'precio-ajustado' : '' }}"
                                                         @isset($row['originales'][$key]) title="Precio original: {{ number_format($row['originales'][$key], 2, '.', ',') }} (ajustado por regla)" @endisset
@@ -264,7 +275,10 @@
                     if (!row) {
                         return;
                     }
-                    row.querySelector('.col-codigo').textContent = product.codigo ?? '-';
+                    var celdaCodigo = row.querySelector('.col-codigo .codigo-texto') || row.querySelector('.col-codigo');
+                    celdaCodigo.textContent = product.codigo ?? '-';
+                    var botonCodigo = row.querySelector('.copy-code-btn');
+                    if (botonCodigo) { botonCodigo.setAttribute('data-copiar', product.codigo ?? ''); }
                     row.classList.add('table-warning');
                     setTimeout(function () { row.classList.remove('table-warning'); }, 2000);
                 });
@@ -273,6 +287,7 @@
     @endif
 
     @include('partials.copy-price')
+    @include('partials.modal-cantidades')
     <script src="{{ asset('dash-assets/js/busqueda-en-vivo.js').'?v='.filemtime(public_path('dash-assets/js/busqueda-en-vivo.js')) }}" defer></script>
     @if($seleccion)
         <script src="{{ asset('dash-assets/js/seleccion-masiva.js').'?v='.filemtime(public_path('dash-assets/js/seleccion-masiva.js')) }}" defer></script>

@@ -62,6 +62,14 @@ Route::middleware(['auth', 'verified', 'can:cotizar'])->prefix('cotizador')->nam
 Route::get('/manuales', [ManualesController::class, 'index'])
     ->middleware(['auth', 'verified', 'nivel:manuales'])
     ->name('manuales');
+Route::get('/manuales/archivo/{slug}', [ManualesController::class, 'archivo'])
+    ->middleware(['auth', 'verified', 'nivel:manuales'])
+    ->name('manuales.archivo');
+Route::middleware(['auth', 'verified', 'nivel:manuales', 'can:admin'])->group(function () {
+    Route::post('/manuales', [ManualesController::class, 'store'])->name('manuales.store');
+    Route::post('/manuales/archivo/{slug}', [ManualesController::class, 'reemplazar'])->name('manuales.reemplazar');
+    Route::delete('/manuales/{manual}', [ManualesController::class, 'destroy'])->name('manuales.destroy');
+});
 
 // Productos dados de baja (solo ADMINISTRADOR): se ven aparte, se reactivan aquí y el portal los ignora aunque CONTPAQi los siga enviando.
 Route::middleware(['auth', 'verified', 'can:admin'])->prefix('bajas')->name('bajas')->group(function () {

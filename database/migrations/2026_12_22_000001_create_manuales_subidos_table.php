@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('archivo');          // ruta en el disco local (storage/app/private)
             $table->string('nombre_original');
             $table->unsignedBigInteger('tamano'); // bytes
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->unsignedBigInteger('user_id')->nullable(); // sin FK: users.id no es del mismo tipo en todas las bases
             $table->timestamps();
         });
     }

@@ -190,15 +190,25 @@ class ApiController extends Controller
         $almacenes = Warehouse::query()->whereNotNull('idERP_empresa')->whereNotNull('almacen_erp_id')->get()
             ->keyBy(fn (Warehouse $w) => strtoupper($w->idERP_empresa).':'.$w->almacen_erp_id);
 
-        // La cantidad temporal puesta en el portal también manda en la API.
-        $temporales = ExistenciaOverride::whereNotNull('cantidad_temporal')->get()->keyBy->key();
+        $niveles = collect($levels->getLevels());
+        $enErp = $niveles->mapWithKeys(fn (array $l) => [strtoupper($l['empresa_codigo'] ?? 'TRAMEC').':'.$l['id_producto'].':'.$l['id_almacen'] => true]);
 
-        $filas = collect($levels->getLevels())->map(function (array $l) use ($productos, $almacenes, $temporales) {
+        // La cantidad temporal puesta en el portal también manda en la API.
+        $overrides = ExistenciaOverride::query()->get()->keyBy->key();
+
+        // Existencias que el ERP no reporta (ej. almacén Schenker, cargado desde Excel, ver
+        // ExistenciasController::importar()): entran como un nivel más, igual que en CantidadesPorProducto.
+        $soloManuales = $overrides
+            ->filter(fn (ExistenciaOverride $o) => $o->cantidad_manual !== null && ! $enErp->has($o->key()))
+            ->map(fn (ExistenciaOverride $o) => ['empresa_codigo' => $o->empresa, 'id_producto' => $o->id_producto, 'id_almacen' => $o->id_almacen, 'cantidad' => (float) $o->cantidad_manual]);
+
+        $filas = $niveles->concat($soloManuales)->map(function (array $l) use ($productos, $almacenes, $overrides) {
             $emp = strtoupper($l['empresa_codigo'] ?? 'TRAMEC');
             $p = $productos->get("{$emp}:{$l['id_producto']}");
             $w = $almacenes->get("{$emp}:{$l['id_almacen']}");
+            $o = $overrides->get("{$emp}:{$l['id_producto']}:{$l['id_almacen']}");
 
-            return $p && $w && ! $this->deBaja($p) ? ['id_warehouse' => $w->id, 'id_product' => $p->id, 'quantity' => (float) ($temporales->get("{$emp}:{$l['id_producto']}:{$l['id_almacen']}")?->cantidad_temporal ?? $l['cantidad'])] : null;
+            return $p && $w && ! $this->deBaja($p) ? ['id_warehouse' => $w->id, 'id_product' => $p->id, 'quantity' => (float) ($o?->cantidad_temporal ?? $l['cantidad'])] : null;
         })->filter()->filter($filtro)->values();
 
         return $this->ok($filas, 'Stocks retrieved successfully.');
